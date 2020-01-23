@@ -32,7 +32,32 @@ It also exposes methods for:
 ```  
     def deleteReviewOnHotelFromDB(self,nationName,hotelName,reviewer,month,year,text):
         return self.db.hotel.update_one({"nation":nationName,"name":hotelName},{"$pull":{"reviewList":{"reviewer":reviewer,"month":month,"year":year,"text":text}}})
+```  
+* finding an hotel given the name  
+``` 
+    def find_hotel(self,hotelName):
+        return self.db.hotel.find({"name":hotelName})
+``` 
+* finding which nations are present in the system
+```     
+    def find_nations(self):
+        return self.db.Nation.find({},{"name":1,"_id":0})
 ```    
+* find the number of cities per nation
+```     
+    def find_citiesWithCount(self,nationName):
+        return self.db.hotel.aggregate([{"$match":{"nation":nationName}},{"$group":{"_id":"$city","count":{"$sum":1}}}])
+```    
+* return all the hotels located in a specific city
+```
+    def hotelOnCity(self,nationName,cityName):
+        return self.db.hotel.find({"nation":nationName,"city":cityName},{"name":1,"_id":0})
+```
+* return all the hotels located in a specific nation        
+```
+    def hotelOnNation(self,nationName):
+        return self.db.hotel.find({"nation":nationName},{"name":1,"_id":0})
+```
 
 
 Different functionalities are offered depending on the current user. In this document we will analyse the commands per user profile in the following order:
