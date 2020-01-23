@@ -1,12 +1,14 @@
 # Code Implementation
 A command line applicative has been implemented in Python. As per functional requirements, once the application is launched, the generic user options are listed and a user input is expected. 
+
+## connect.py 
 The connection to the MongoDB database is handled by class Connect, which exposes first of all a method for setting up the connection:
 ```
 def __init__(self):
         self.myclient = pymongo.MongoClient("mongodb://localhost:27017/")
         self.db=self.myclient['tripbooking'] 
 ```
-It also exposes methods for:
+Among the others also exposes methods for:
 * deleting all the hotels in the database located in a specific city
 ```
     def deleteCityFromDB(self,nation,city):
@@ -70,7 +72,20 @@ It also exposes methods for:
     def getCityStatisticData(self,nationName,cityName,statisticType):
         dollarType="$"+statisticType  
         return self.db.hotel.aggregate([{"$match":{"nation":nationName,"city":cityName}},{"$group":{"_id":"null","noValutation":{"$sum":{"$cond":[{"$eq":[dollarType,0.0]},1,0]}},"lowValutation":{"$sum":{"$cond":[{"$and":[{"$gt":[dollarType,0.0]},{"$lte":[dollarType,4.0]}]},1,0]}},"averageValutation":{"$sum":{"$cond":[{"$and":[{"$gt":[dollarType,4.0]},{"$lte":[dollarType,7.0]}]},1,0]}},"highValutation":{"$sum":{"$cond":[{"$gt":[dollarType,7.0]},1,0]}}}}])
+
+
+    def getNationStatisticData(self,nationName,statisticType):
+        dollarType="$"+statisticType  
+        return self.db.hotel.aggregate([{"$match":{"nation":nationName}},{"$group":{"_id":"null","noValutation":{"$sum":{"$cond":[{"$eq":[dollarType,0.0]},1,0]}},"lowValutation":{"$sum":{"$cond":[{"$and":[{"$gt":[dollarType,0.0]},{"$lte":[dollarType,4.0]}]},1,0]}},"averageValutation":{"$sum":{"$cond":[{"$and":[{"$gt":[dollarType,4.0]},{"$lte":[dollarType,7.0]}]},1,0]}},"highValutation":{"$sum":{"$cond":[{"$gt":[dollarType,7.0]},1,0]}}}}])
+    
 ```
+* statistics for the hotels of a specific city or nation _per month_:
+```
+    def monthCityStatistics(self,nationName,cityName):
+        return self.db.hotel.aggregate([{"$match":{"nation":nationName,"city":cityName}},{"$unwind":"$reviewList"},{"$group":{"_id":"$reviewList.month","average":{"$avg":"$reviewList.vote"},"count":{"$sum":1}}}])
+
+    def monthNationStatistics(self,entityName):
+         return self.db.hotel.aggregate([{"$match":{"nation":entityName}},{"$unwind":"$reviewList"},{"$group":{"_id":"$reviewList.month","average":{"$avg":"$reviewList.vote"},"count":{"$sum":1}}}])
 ```
     
 
