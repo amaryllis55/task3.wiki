@@ -87,5 +87,29 @@ Among the others also exposes methods for:
     def monthNationStatistics(self,entityName):
          return self.db.hotel.aggregate([{"$match":{"nation":entityName}},{"$unwind":"$reviewList"},{"$group":{"_id":"$reviewList.month","average":{"$avg":"$reviewList.vote"},"count":{"$sum":1}}}])
 ```
-    
+## graphConnection.py
+This script contains class _GraphConnect_, handling the connection to the graph database:
+```
+self.driver=GraphDatabase.driver("bolt://localhost",auth=("neo4j","root"))
+```
+Running a query requiere the following pattern to be implemented:
+```
+        session=self.driver.session()
+        session.run(deleteString)
+        if(secondaryDelete!=""):
+            session.run(secondaryDelete)
+        session.close()
+```
+
+A _delete_ method is exposed, allowing to specify different delete operations:
+* all the hotels in a specific nation or city, with two different queries specified as to remove even the isolated nodes
+```
+deleteString='MATCH(hotel:Hotel{nation:"'+name+'"})<-[r:TO]-(reviewer:Reviewer) DELETE hotel,r'
+secondaryDelete='MATCH(hotel:Hotel{city:"'+name+'"}) DELETE hotel'
+```
+* a reviewer from the system;
+```
+deleteString='MATCH(hotel:Hotel)<-[r:TO]-(reviewer:Reviewer{name:"'+name+'"}) DELETE reviewer,r'
+secondaryDelete='MATCH(reviewer:Reviewer{name:"'+name+'"}) DELETE reviewer'
+```
 
